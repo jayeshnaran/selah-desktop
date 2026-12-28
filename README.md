@@ -12,7 +12,7 @@ the offline work. This app adds what a browser cannot:
 ## Make a release
 
 1. Raise `version` in `package.json` and commit.
-2. Tag it and push: `git tag v1.0.1 && git push origin v1.0.1`.
+2. On GitHub, choose Releases, then Draft a new release. Enter a new tag such as `v1.0.1` and publish it.
 3. GitHub builds both installers, installs and opens each on a real Windows and Mac
    machine, and only then attaches them to a release.
 
