@@ -1,6 +1,7 @@
 const { app, Menu, screen, shell } = require("electron");
 const { APP_URL } = require("./config");
 const screens = require("./screens");
+const { openStreamDeckTest } = require("./stream-deck-window");
 
 const isMac = process.platform === "darwin";
 
@@ -43,6 +44,7 @@ function buildMenu({ main, goHome, signIn }) {
           { label: "Close all screens", click: screens.closeScreens },
         ],
       },
+      { label: "Stream Deck", submenu: [{ label: "Test the connection", click: () => openStreamDeckTest(main) }] },
       {
         label: "View",
         submenu: [{ role: "reload" }, { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }],

@@ -7,6 +7,7 @@ the offline work. This app adds what a browser cannot:
 - the audience and stage screens open full screen on the projector by themselves
 - videos start with sound, and MIDI works, without permission prompts
 - the computer stays awake while a screen is showing
+- a test that presses keys on a Stream Deck (menu Stream Deck, version 7.4 or newer), not yet used by slides
 - a warning before closing Selah while the audience screen is up
 
 ## Make a release

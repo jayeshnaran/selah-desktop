@@ -2,6 +2,7 @@
 // between operating systems. It uses the live site but never signs in.
 const assert = require("node:assert");
 const { _electron } = require("playwright-core");
+const { version8 } = require("../test/fake-stream-deck");
 
 const ORIGIN = "https://luminaworship.base44.app";
 const executablePath = process.argv[2];
@@ -33,6 +34,25 @@ const executablePath = process.argv[2];
   assert.ok(state.awake, "the computer must stay awake");
   if (state.displays === 1) assert.ok(state.windows.every(({ full }) => !full), "one display must never be covered");
   await window.screenshot({ path: `smoke-${process.platform}.png` });
+
+  assert.equal(await window.evaluate(() => typeof window.streamDeck), "undefined", "Selah's pages must not reach the Stream Deck");
+  const [deck] = await Promise.all([
+    app.waitForEvent("window"),
+    app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.find(({ label }) => label === "Stream Deck").submenu.items[0].click()),
+  ]);
+  await deck.getByText("Stream Deck was not found").waitFor();
+  await deck.screenshot({ path: `smoke-${process.platform}-deck-off.png` });
+  const fake = await version8({ port: 29001 });
+  await deck.getByRole("button", { name: "Look again" }).click();
+  await deck.getByRole("button", { name: "Press Sunday playlist" }).click();
+  await deck.getByText("Stream Deck accepted it").waitFor();
+  assert.deepEqual(fake.state.presses, ["k1"]);
+  await deck.getByText("Details for Claude").click();
+  await deck.getByRole("button", { name: "Copy details" }).click();
+  await deck.getByRole("button", { name: "Copied" }).waitFor();
+  assert.match(await app.evaluate(({ clipboard }) => clipboard.readText()), /Press: accepted/);
+  await deck.screenshot({ path: `smoke-${process.platform}-deck.png` });
+  console.log("presses a key on a stand-in Stream Deck");
 
   await app.evaluate(({ app: self }) => void setTimeout(() => self.exit(0), 200)).catch(() => {});
   console.log("passed");
