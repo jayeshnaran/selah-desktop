@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, flag: --win, file: Selah-Windows.exe }
-          - { os: macos-latest, flag: --mac, file: Selah-Mac.dmg }
+          - { os: macos-15-intel, flag: --mac, file: Selah-Mac.dmg }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
