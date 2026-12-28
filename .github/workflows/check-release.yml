@@ -1,0 +1,37 @@
+# Downloads the newest release through the same links as Selah's download page, and opens it.
+name: Check the newest release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  RELEASE: https://github.com/jayeshnaran/selah-desktop/releases/latest/download
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - shell: pwsh
+        run: |
+          curl.exe -fsSL -o Selah-Windows.exe "$env:RELEASE/Selah-Windows.exe"
+          Start-Process ./Selah-Windows.exe -ArgumentList '/S' -Wait
+          node smoke/launch.js "$env:LOCALAPPDATA\Programs\selah-desktop\Selah.exe"
+  apple-silicon:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: |
+          curl -fsSL -o Selah-Mac.dmg "$RELEASE/Selah-Mac.dmg"
+          hdiutil attach Selah-Mac.dmg -mountpoint /tmp/selah -nobrowse -quiet
+          cp -R /tmp/selah/Selah.app /Applications/
+          codesign --verify --deep --strict /Applications/Selah.app
+          uname -m
+          node smoke/launch.js /Applications/Selah.app/Contents/MacOS/Selah
