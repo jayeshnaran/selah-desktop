@@ -1,0 +1,72 @@
+# Push a tag such as v1.0.1 to build, check and release both installers.
+name: Build installers
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, flag: --win, file: Selah-Windows.exe }
+          - { os: macos-latest, flag: --mac, file: Selah-Mac.dmg }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      # Unsigned until the signing secrets are added. See README.
+      - run: npx electron-builder ${{ matrix.flag }} --publish never
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Install and open it on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process dist/Selah-Windows.exe -ArgumentList '/S' -Wait
+          $app = "$env:LOCALAPPDATA\Programs\selah-desktop\Selah.exe"
+          if (!(Test-Path $app)) { $app = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Selah.exe | Select-Object -First 1).FullName }
+          Write-Output "Installed at $app"
+          node smoke/launch.js $app
+      - name: Install and open it on a Mac
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach dist/Selah-Mac.dmg -mountpoint /tmp/selah -nobrowse -quiet
+          cp -R /tmp/selah/Selah.app /Applications/
+          hdiutil detach /tmp/selah -quiet
+          codesign --verify --deep --strict --verbose=2 /Applications/Selah.app
+          lipo -archs /Applications/Selah.app/Contents/MacOS/Selah
+          node smoke/launch.js /Applications/Selah.app/Contents/MacOS/Selah
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.file }}
+          path: |
+            dist/${{ matrix.file }}
+            smoke-*.png
+          if-no-files-found: warn
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" files/dist/Selah-Windows.exe files/dist/Selah-Mac.dmg --repo "$GITHUB_REPOSITORY" --title "Selah $GITHUB_REF_NAME" --notes "Installers for Windows and Mac."
+        env:
+          GH_TOKEN: ${{ github.token }}

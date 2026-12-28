@@ -1,0 +1,61 @@
+{
+  "name": "selah-desktop",
+  "productName": "Selah",
+  "version": "1.0.0",
+  "description": "Church presentations that keep running without internet",
+  "author": "Ithaca Church",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build": "electron-builder --publish never",
+    "smoke": "node smoke/launch.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.60.0"
+  },
+  "build": {
+    "appId": "app.base44.luminaworship.desktop",
+    "productName": "Selah",
+    "files": [
+      "src/**/*"
+    ],
+    "electronLanguages": [
+      "en",
+      "en-US",
+      "en-GB"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Selah-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "Selah-Mac.${ext}"
+    },
+    "publish": null
+  },
+  "repository": "github:jayeshnaran/selah-desktop"
+}
